@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Roadmap Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#0F2544;--blue:#1A3E6E;--blue-mid:#2E6DA4;--blue-lt:#4A90C4;
+  --ice:#D6E8F7;--ice-lt:#EAF4FD;--teal:#0D9488;--teal-lt:#CCFBF1;
+  --amber:#B45309;--amber-lt:#FEF3C7;--purple:#6D28D9;--purple-lt:#EDE9FE;
+  --green:#16A34A;--green-lt:#DCFCE7;--red:#DC2626;--red-lt:#FEE2E2;
+  --gray:#64748B;--gray-lt:#CBD5E1;--bg:#F0F5FB;--surface:#FFFFFF;
+  --text:#0F2544;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:14px;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{background:var(--navy);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.logo{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.logo-title{font-size:13px;font-weight:700;color:#fff;}
+.logo-sub{font-size:10px;color:rgba(255,255,255,0.4);margin-top:2px;font-family:var(--mono);}
+.sync-badge{display:inline-flex;align-items:center;gap:4px;font-size:9px;padding:2px 7px;border-radius:10px;margin-top:6px;font-family:var(--mono);}
+.sync-ok{background:rgba(22,163,74,0.25);color:#86EFAC;}
+.sync-err{background:rgba(220,38,38,0.25);color:#FCA5A5;}
+.sync-ing{background:rgba(74,144,196,0.25);color:#93C5FD;}
+.nav-section{padding:14px 12px 6px;font-size:9px;font-weight:700;color:rgba(255,255,255,0.3);letter-spacing:1px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-radius:6px;margin:2px 6px;transition:all 0.15s;font-size:12.5px;color:rgba(255,255,255,0.6);font-weight:500;}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:#fff;}
+.nav-item.active{background:var(--blue-mid);color:#fff;}
+.progress-wrap{margin:10px 14px;}
+.progress-label{font-size:9px;color:rgba(255,255,255,0.35);font-family:var(--mono);margin-bottom:6px;display:flex;justify-content:space-between;}
+.progress-bar{height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue-lt),var(--teal));border-radius:2px;transition:width 0.4s ease;}
+.sidebar-bottom{margin-top:auto;padding:14px;border-top:1px solid rgba(255,255,255,0.08);}
+
+/* MAIN */
+.main{padding:28px 28px 60px;overflow-y:auto;}
+.page{display:none;}
+.page.active{display:block;}
+.page-header{margin-bottom:24px;}
+.page-header h1{font-size:22px;font-weight:700;color:var(--navy);}
+.page-header p{font-size:13px;color:var(--gray);margin-top:4px;}
+
+/* CARDS */
+.card{background:var(--surface);border-radius:10px;padding:18px 20px;border:1px solid #E2EAF4;margin-bottom:16px;}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--gray);margin-bottom:12px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+
+/* TODAY HERO */
+.today-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);border-radius:12px;padding:22px 24px;color:white;margin-bottom:16px;position:relative;overflow:hidden;}
+.today-hero::before{content:'';position:absolute;right:-30px;top:-30px;width:160px;height:160px;background:rgba(255,255,255,0.04);border-radius:50%;}
+.today-hero-label{font-size:10px;font-family:var(--mono);color:rgba(255,255,255,0.5);margin-bottom:6px;}
+.today-hero-date{font-size:18px;font-weight:700;margin-bottom:12px;}
+.today-phase{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.12);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:500;margin-right:6px;}
+
+/* STATS */
+.stat-card{text-align:center;padding:16px 12px;}
+.stat-num{font-size:28px;font-weight:700;line-height:1;font-family:var(--mono);}
+.stat-label{font-size:10px;color:var(--gray);margin-top:4px;text-transform:uppercase;letter-spacing:0.5px;}
+
+/* FORM */
+.f-label{font-size:11px;font-weight:600;color:var(--gray);display:block;margin-bottom:5px;}
+.f-input{width:100%;border:1px solid var(--gray-lt);border-radius:6px;padding:10px 12px;font-family:var(--sans);font-size:13px;color:var(--text);background:#FAFCFF;outline:none;transition:border-color 0.15s;margin-bottom:10px;}
+.f-input:focus{border-color:var(--blue-mid);background:white;}
+textarea.f-input{resize:vertical;min-height:72px;}
+textarea.f-input.short{min-height:52px;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:7px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all 0.15s;}
+.btn-primary{background:var(--blue);color:white;}.btn-primary:hover{background:var(--navy);}
+.btn-teal{background:var(--teal);color:white;}.btn-teal:hover{background:#0b7a70;}
+.btn-amber{background:var(--amber);color:white;}
+.btn-red{background:var(--red);color:white;}
+.btn-sm{padding:5px 10px;font-size:11.5px;}
+.btn:disabled{opacity:0.5;cursor:not-allowed;}
+
+/* SESSION ENTRIES */
+.session-entry{border:1px solid #E8EFF7;border-radius:8px;padding:12px 14px;margin-bottom:8px;}
+.session-entry-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.session-skill{font-size:11px;font-weight:700;color:var(--blue-mid);font-family:var(--mono);}
+.session-meta{font-size:10px;color:var(--gray);font-family:var(--mono);}
+.session-what{font-size:12.5px;color:var(--text);line-height:1.5;margin-bottom:6px;}
+.session-tomorrow{font-size:11.5px;color:var(--teal);background:var(--teal-lt);padding:4px 8px;border-radius:4px;display:inline-block;}
+.commit-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;}
+.commit-yes{background:var(--green-lt);color:var(--green);}
+.commit-no{background:#F1F5F9;color:var(--gray);}
+.del-btn{background:none;border:none;color:var(--gray-lt);cursor:pointer;font-size:16px;padding:2px 5px;border-radius:4px;transition:color 0.15s;}
+.del-btn:hover{color:var(--red);}
+
+/* WEEK GRID */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px;}
+.day-cell{border:1.5px solid var(--gray-lt);border-radius:8px;padding:10px 8px;text-align:center;background:white;}
+.day-cell.has-session{border-color:var(--teal);background:var(--teal-lt);}
+.day-cell.today-cell{border-color:var(--blue);background:var(--ice-lt);}
+.day-cell.has-session.today-cell{border-color:var(--green);background:var(--green-lt);}
+.day-name{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--gray);margin-bottom:4px;}
+.day-dot{width:8px;height:8px;border-radius:50%;background:var(--gray-lt);margin:0 auto 4px;}
+.day-cell.has-session .day-dot{background:var(--teal);}
+.day-sessions{font-size:9px;color:var(--gray);font-family:var(--mono);}
+
+/* SUNDAY */
+.sunday-card{background:var(--amber-lt);border:1px solid #FCD34D;border-radius:10px;padding:18px 20px;margin-bottom:16px;}
+.sunday-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:12px;}
+.sunday-q label{font-size:11px;font-weight:700;color:var(--amber);display:block;margin-bottom:6px;}
+.sunday-q textarea{width:100%;border:1px solid #FCD34D;border-radius:6px;padding:8px 10px;font-family:var(--sans);font-size:12px;background:white;resize:vertical;min-height:60px;outline:none;}
+.sunday-q textarea:focus{border-color:var(--amber);}
+
+/* ROADMAP */
+.phase-card{border-radius:10px;padding:16px 18px;margin-bottom:12px;border:1.5px solid transparent;}
+.phase-p1{background:var(--ice-lt);border-color:var(--ice);}
+.phase-p2{background:var(--teal-lt);border-color:#99F6E4;}
+.phase-p3{background:var(--amber-lt);border-color:#FCD34D;}
+.phase-p4{background:var(--purple-lt);border-color:#C4B5FD;}
+.phase-tag{font-size:10px;font-weight:700;font-family:var(--mono);padding:3px 10px;border-radius:20px;}
+.tag-blue{background:var(--ice);color:var(--blue);}
+.tag-teal{background:var(--teal-lt);color:var(--teal);}
+.tag-amber{background:var(--amber-lt);color:var(--amber);}
+.tag-purple{background:var(--purple-lt);color:var(--purple);}
+.skill-row{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+.skill-name-sm{font-size:11.5px;color:var(--text);flex:1;}
+.skill-bar-wrap{flex:2;height:5px;background:rgba(0,0,0,0.08);border-radius:3px;overflow:hidden;}
+.skill-bar-fill{height:100%;border-radius:3px;transition:width 0.4s ease;}
+.skill-pct{font-size:10px;font-family:var(--mono);color:var(--gray);min-width:28px;text-align:right;}
+.skill-status{font-size:10px;cursor:pointer;padding:2px 6px;border-radius:10px;border:none;font-family:var(--mono);font-weight:500;}
+.not-started{background:#F1F5F9;color:var(--gray);}
+.in-progress{background:var(--amber-lt);color:var(--amber);}
+.s-done{background:var(--green-lt);color:var(--green);}
+
+/* STUCK */
+.stuck-item{background:var(--red-lt);border:1px solid #FCA5A5;border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.stuck-text{font-size:12.5px;color:var(--red);flex:1;}
+.stuck-date{font-size:10px;color:var(--gray);font-family:var(--mono);}
+.resolve-btn{background:var(--green-lt);color:var(--green);border:none;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;}
+
+/* MISC */
+.empty{text-align:center;padding:32px 20px;color:var(--gray);}
+.empty-icon{font-size:28px;margin-bottom:8px;}
+.card-blue{background:var(--ice-lt);border-color:var(--ice);}
+.card-teal{background:var(--teal-lt);border-color:#99F6E4;}
+.card-amber{background:var(--amber-lt);border-color:#FCD34D;}
+.card-green{background:var(--green-lt);border-color:#86EFAC;}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:white;padding:10px 16px;border-radius:8px;font-size:12.5px;font-weight:500;opacity:0;transform:translateY(8px);transition:all 0.25s;pointer-events:none;z-index:999;}
+.toast.show{opacity:1;transform:translateY(0);}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-overlay{position:fixed;inset:0;background:rgba(15,37,68,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:12px;color:white;font-size:14px;}
+.loading-overlay.hidden{display:none;}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loading">
+  <div style="font-size:32px;">🗺️</div>
+  <div style="font-weight:700;font-size:16px;">AI Roadmap Tracker</div>
+  <div style="display:flex;align-items:center;gap:8px;"><div class="spinner"></div> Loading your data…</div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">AI Roadmap Tracker</div>
+      <div class="logo-sub">10wk · SDE + AI + Data</div>
+      <div class="sync-badge sync-ok" id="sync-badge">● synced</div>
+    </div>
+    <div class="nav-section">Navigation</div>
+    <div class="nav-item active" onclick="navigate('today')"><span>📋</span> Today</div>
+    <div class="nav-item" onclick="navigate('week')"><span>📅</span> This Week</div>
+    <div class="nav-item" onclick="navigate('roadmap')"><span>🗺️</span> Roadmap</div>
+    <div class="nav-item" onclick="navigate('stuck')"><span>🚨</span> Stuck Log</div>
+    <div class="nav-section">Phases</div>
+    <div id="phase-nav"></div>
+    <div class="progress-wrap" style="margin-top:10px;">
+      <div class="progress-label"><span>Overall</span><span id="sidebar-pct">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="sidebar-bar" style="width:0%"></div></div>
+    </div>
+    <div class="sidebar-bottom">
+      <div style="font-size:10px;color:rgba(255,255,255,0.3);" id="sidebar-date"></div>
+      <div style="font-size:10px;color:rgba(255,255,255,0.25);margin-top:3px;">Week <span id="sidebar-week">1</span> of 10</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- TODAY -->
+    <div class="page active" id="page-today">
+      <div class="today-hero">
+        <div class="today-hero-label">TODAY'S SESSION</div>
+        <div class="today-hero-date" id="hero-date"></div>
+        <div>
+          <span class="today-phase" id="hero-phase">Phase 1 · Foundations</span>
+          <span class="today-phase" id="hero-wk">Week 1</span>
+          <span class="today-phase" id="warn-2day" style="display:none;background:rgba(220,38,38,0.3);">⚠️ 2-day rule at risk!</span>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card stat-card card-blue"><div class="stat-num" id="s-total" style="color:var(--blue)">0</div><div class="stat-label">Total Sessions</div></div>
+        <div class="card stat-card card-teal"><div class="stat-num" id="s-week" style="color:var(--teal)">0</div><div class="stat-label">This Week</div></div>
+        <div class="card stat-card card-amber"><div class="stat-num" id="s-commits" style="color:var(--amber)">0</div><div class="stat-label">Commits</div></div>
+        <div class="card stat-card card-green"><div class="stat-num" id="s-streak" style="color:var(--green)">0</div><div class="stat-label">Day Streak</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Log Today's Session</div>
+        <div class="grid-2" style="gap:10px;margin-bottom:0;">
+          <div><label class="f-label">Skill / Focus area</label><input class="f-input" id="in-skill" placeholder="e.g. LLM API integration…"></div>
+          <div><label class="f-label">Week & Phase</label><input class="f-input" id="in-phase" placeholder="e.g. Week 1 · Phase 1"></div>
+        </div>
+        <label class="f-label" style="margin-top:4px;">What I built / did today <span style="color:var(--red)">*</span></label>
+        <textarea class="f-input" id="in-what" placeholder="Be specific — what ran? what endpoint? what output?"></textarea>
+        <label class="f-label">Tomorrow's first task (specific)</label>
+        <textarea class="f-input short" id="in-tomorrow" placeholder="e.g. Add Pydantic model for /extract endpoint…"></textarea>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="log-btn" onclick="logSession()">✓ Log Session</button>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;font-weight:500;">
+            <input type="checkbox" id="in-commit" style="width:14px;height:14px;accent-color:var(--green);"> GitHub commit made today
+          </label>
+        </div>
+      </div>
+
+      <div class="card card-teal">
+        <div class="card-title" style="color:var(--teal);">📌 Today's Target (set yesterday)</div>
+        <div id="target-text" style="font-size:13px;font-style:italic;color:var(--gray);">No target set yet.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent Sessions</div>
+        <div id="recent-list"></div>
+      </div>
+    </div>
+
+    <!-- THIS WEEK -->
+    <div class="page" id="page-week">
+      <div class="page-header"><h1>This Week</h1><p>Week <span id="wk-num">1</span> of 10 · Min: 3 sessions + 1 commit/session</p></div>
+      <div class="week-grid" id="week-grid"></div>
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="card stat-card card-teal"><div class="stat-num" id="wk-sess" style="color:var(--teal)">0</div><div class="stat-label">Sessions</div><div style="font-size:10px;color:var(--gray);margin-top:4px;">Min: 3</div></div>
+        <div class="card stat-card card-green"><div class="stat-num" id="wk-commits" style="color:var(--green)">0</div><div class="stat-label">Commits</div></div>
+        <div class="card stat-card card-amber"><div class="stat-num" id="wk-mvw" style="color:var(--amber)">—</div><div class="stat-label">MVW Status</div></div>
+      </div>
+      <div class="sunday-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div><div style="font-size:13px;font-weight:700;color:var(--amber);">☀️ Sunday Checkpoint</div><div style="font-size:11px;color:var(--amber);opacity:0.7;margin-top:2px;">5 minutes · non-negotiable · every Sunday</div></div>
+          <button class="btn btn-amber btn-sm" onclick="saveSunday()">Save ☁️</button>
+        </div>
+        <div class="sunday-grid">
+          <div class="sunday-q"><label>Q1. What did I actually build? (not "learn")</label><textarea id="sun-q1" placeholder="Specific deliverable…"></textarea></div>
+          <div class="sunday-q"><label>Q2. The ONE thing blocking me?</label><textarea id="sun-q2" placeholder="One blocker…"></textarea></div>
+          <div class="sunday-q"><label>Q3. First task Monday morning:</label><textarea id="sun-q3" placeholder="Specific first action…"></textarea></div>
+        </div>
+      </div>
+      <div class="card"><div class="card-title">This Week's Sessions</div><div id="week-list"></div></div>
+    </div>
+
+    <!-- ROADMAP -->
+    <div class="page" id="page-roadmap">
+      <div class="page-header"><h1>Roadmap</h1><p>Click status badges to update · Syncs to Google Sheets instantly</p></div>
+      <div id="roadmap-phases"></div>
+    </div>
+
+    <!-- STUCK LOG -->
+    <div class="page" id="page-stuck">
+      <div class="page-header"><h1>Stuck Log</h1><p>Max 25 min per blocker · Log it and move on</p></div>
+      <div class="card">
+        <div class="card-title">Log a Blocker</div>
+        <div style="display:flex;gap:10px;align-items:flex-end;">
+          <textarea class="f-input short" id="stuck-in" placeholder="Describe what's blocking you and what you've tried…" style="flex:1;margin-bottom:0;"></textarea>
+          <button class="btn btn-red" onclick="addStuck()">Log It</button>
+        </div>
+        <div style="font-size:10.5px;color:var(--gray);margin-top:6px;">After logging: 25 more min → ask Claude → write STUCK in notes → move on.</div>
+      </div>
+      <div id="stuck-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+// CONFIG — paste your Apps Script Web App URL here
+// ══════════════════════════════════════════════════
+const API = "httpsscript.google.commacrossAKfycbwMvsd2LNgO1xfv-5YS3BNo-l_8scl8QHGzDrNmiWVxP1-L7RkYEOkGNVI5NiAe3_c4Sgexec";
+
+// ══════════════════════════════════════════════════
+// ROADMAP DATA
+// ══════════════════════════════════════════════════
+const PHASES = [
+  {id:'p1',label:'Phase 1',weeks:'Wk 1–2',title:'Foundations',color:'blue',
+   skills:['LLM API integration','FastAPI + LLM backend','Structured output (Pydantic)','Prompt engineering']},
+  {id:'p2',label:'Phase 2',weeks:'Wk 3–5',title:'Core AI Stack',color:'teal',
+   skills:['Embeddings + vector search','RAG pipelines','LangChain / LlamaIndex','Agentic workflows']},
+  {id:'p3',label:'Phase 3',weeks:'Wk 6–8',title:'Data AI Layer',color:'amber',
+   skills:['Text-to-SQL','AI-assisted data analysis','Automated report generation','Semantic fuzzy matching']},
+  {id:'p4',label:'Phase 4',weeks:'Wk 9–10',title:'Portfolio + Launch',color:'purple',
+   skills:['Capstone project','LangSmith observability','Testing + README','Resume v5 + LinkedIn']},
+];
+
+// ══════════════════════════════════════════════════
+// LOCAL STATE (mirrors Google Sheets)
+// ══════════════════════════════════════════════════
+let S = { sessions:[], stuckItems:[], sundayChecks:{}, skillStatus:{}, meta:{} };
+
+// ══════════════════════════════════════════════════
+// API CALLS
+// ══════════════════════════════════════════════════
+async function api(action, body={}) {
+  setSyncBadge('syncing');
+  try {
+    const res = await fetch(`${API}?action=${action}`, {
+      method: 'POST',
+      body: JSON.stringify({action, ...body}),
+    });
+    const data = await res.json();
+    if (data.ok !== false) setSyncBadge('ok');
+    else setSyncBadge('err');
+    return data;
+  } catch(e) {
+    setSyncBadge('err');
+    toast('⚠️ Sync error — check connection');
+    return {ok:false, error:e.toString()};
+  }
+}
+
+async function loadAll() {
+  const res = await api('getAll');
+  if (res.ok && res.data) {
+    S.sessions     = res.data.sessions     || [];
+    S.stuckItems   = res.data.stuckItems   || [];
+    S.sundayChecks = res.data.sundayChecks || {};
+    S.skillStatus  = res.data.skillStatus  || {};
+    S.meta         = res.data.meta         || {};
+    // Fix booleans from Sheets (stored as string "TRUE"/"FALSE")
+    S.sessions.forEach(s => { s.commit = s.commit === true || s.commit === 'TRUE'; });
+    S.stuckItems.forEach(s => { s.resolved = s.resolved === true || s.resolved === 'TRUE'; });
+  }
+  document.getElementById('loading').classList.add('hidden');
+  renderToday();
+  updateSidebar();
+}
+
+// ══════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════
+const today = () => new Date().toISOString().split('T')[0];
+const fmt   = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const fmtFull = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const esc   = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function getWeekDays() {
+  const t=new Date(),day=t.getDay(),mon=new Date(t);
+  mon.setDate(t.getDate()-(day===0?6:day-1));
+  return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d.toISOString().split('T')[0];});
+}
+function sessThisWeek() { const d=getWeekDays(); return S.sessions.filter(s=>d.includes(s.date)); }
+function sessByDate(d)  { return S.sessions.filter(s=>s.date===d); }
+function commitsTotal() { return S.sessions.filter(s=>s.commit).length; }
+function streak() {
+  const dates=[...new Set(S.sessions.map(s=>s.date))].sort().reverse();
+  if(!dates.length) return 0;
+  let n=0,check=today();
+  for(const d of dates){
+    if(d===check){n++;const dt=new Date(check);dt.setDate(dt.getDate()-1);check=dt.toISOString().split('T')[0];}
+    else if(d<check) break;
+  }
+  return n;
+}
+function weekNum() {
+  const start=S.meta.startDate ? new Date(S.meta.startDate+'T12:00:00') : new Date();
+  const diff=Math.floor((new Date()-start)/(7*24*3600*1000));
+  return Math.min(Math.max(diff+1,1),10);
+}
+function curPhase() {
+  const w=weekNum();
+  return w<=2?PHASES[0]:w<=5?PHASES[1]:w<=8?PHASES[2]:PHASES[3];
+}
+function overallPct() {
+  const all=PHASES.flatMap(p=>p.skills);
+  const done=all.filter(sk=>S.skillStatus[sk]==='done').length;
+  const ip=all.filter(sk=>S.skillStatus[sk]==='in-progress').length;
+  return Math.round((done+ip*0.5)/all.length*100);
+}
+function setSyncBadge(state) {
+  const el=document.getElementById('sync-badge');
+  el.className='sync-badge '+(state==='ok'?'sync-ok':state==='err'?'sync-err':'sync-ing');
+  el.innerHTML=state==='ok'?'● synced':state==='err'?'● error':'<div class="spinner" style="width:8px;height:8px;border-width:1.5px;margin-right:4px;"></div>syncing…';
+}
+function toast(msg) {
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2400);
+}
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelector(`[onclick="navigate('${page}')"]`).classList.add('active');
+  if(page==='today')   renderToday();
+  if(page==='week')    renderWeek();
+  if(page==='roadmap') renderRoadmap();
+  if(page==='stuck')   renderStuck();
+}
+
+// ══════════════════════════════════════════════════
+// TODAY
+// ══════════════════════════════════════════════════
+function renderToday() {
+  const t=today(),ph=curPhase(),wn=weekNum();
+  document.getElementById('hero-date').textContent=fmtFull(t);
+  document.getElementById('hero-phase').textContent=ph.label+' · '+ph.title;
+  document.getElementById('hero-wk').textContent='Week '+wn;
+  document.getElementById('s-total').textContent=S.sessions.length;
+  document.getElementById('s-week').textContent=sessThisWeek().length;
+  document.getElementById('s-commits').textContent=commitsTotal();
+  document.getElementById('s-streak').textContent=streak();
+
+  // 2-day warning
+  const sorted=[...new Set(S.sessions.map(s=>s.date))].sort().reverse();
+  if(sorted.length && sessByDate(t).length===0) {
+    const last=new Date(sorted[0]+'T12:00:00'),now=new Date(t+'T12:00:00');
+    document.getElementById('warn-2day').style.display=Math.floor((now-last)/(24*3600*1000))>=1?'inline-flex':'none';
+  }
+
+  // Yesterday's target
+  const yd=new Date();yd.setDate(yd.getDate()-1);
+  const ydStr=yd.toISOString().split('T')[0];
+  const ydSess=sessByDate(ydStr);
+  const target=ydSess.length?ydSess[ydSess.length-1].tomorrow:null;
+  const tel=document.getElementById('target-text');
+  if(target&&String(target).trim()){tel.textContent='→ '+target;tel.style.fontStyle='normal';tel.style.color='var(--text)';}
+  else{tel.textContent='No target set from yesterday — set one after logging today.';tel.style.fontStyle='italic';tel.style.color='var(--gray)';}
+
+  // Pre-fill
+  document.getElementById('in-phase').value='Week '+wn+' · '+ph.label;
+
+  // Recent sessions
+  const el=document.getElementById('recent-list');
+  const recent=[...S.sessions].reverse().slice(0,6);
+  if(!recent.length){el.innerHTML='<div class="empty"><div class="empty-icon">📝</div><p>No sessions yet. Log your first one!</p></div>';return;}
+  el.innerHTML=recent.map(s=>sessionCard(s)).join('');
+}
+
+function sessionCard(s) {
+  return `<div class="session-entry">
+    <div class="session-entry-header">
+      <span class="session-skill">${esc(s.skill||'General')}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="commit-badge ${s.commit?'commit-yes':'commit-no'}">${s.commit?'✓ commit':'no commit'}</span>
+        <span class="session-meta">${fmt(s.date)}</span>
+        <button class="del-btn" onclick="delSession('${s.id}')">×</button>
+      </div>
+    </div>
+    <div class="session-what">${esc(s.what)}</div>
+    ${s.tomorrow&&String(s.tomorrow).trim()?`<div class="session-tomorrow">→ Next: ${esc(s.tomorrow)}</div>`:''}
+    ${s.phase?`<div style="font-size:10px;color:var(--gray);margin-top:4px;font-family:var(--mono);">${esc(s.phase)}</div>`:''}
+  </div>`;
+}
+
+async function logSession() {
+  const what=document.getElementById('in-what').value.trim();
+  if(!what){toast('Tell me what you built!');return;}
+  const btn=document.getElementById('log-btn');
+  btn.disabled=true;btn.innerHTML='<div class="spinner"></div> Saving…';
+  const sess={id:Date.now().toString(),date:today(),skill:document.getElementById('in-skill').value.trim(),phase:document.getElementById('in-phase').value.trim(),what,tomorrow:document.getElementById('in-tomorrow').value.trim(),commit:document.getElementById('in-commit').checked};
+  const res=await api('addSession',{data:sess});
+  if(res.ok!==false){
+    S.sessions.push(sess);
+    document.getElementById('in-skill').value='';
+    document.getElementById('in-what').value='';
+    document.getElementById('in-tomorrow').value='';
+    document.getElementById('in-commit').checked=false;
+    toast('Session logged & synced! 🎯');
+    renderToday();updateSidebar();
+  }
+  btn.disabled=false;btn.innerHTML='✓ Log Session';
+}
+
+async function delSession(id) {
+  S.sessions=S.sessions.filter(s=>s.id!==id);
+  renderToday();
+  await api('delSession',{id});
+  toast('Session deleted');
+}
+
+// ══════════════════════════════════════════════════
+// THIS WEEK
+// ══════════════════════════════════════════════════
+function renderWeek() {
+  const wn=weekNum();
+  document.getElementById('wk-num').textContent=wn;
+  const days=getWeekDays(),dayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],t=today();
+  document.getElementById('week-grid').innerHTML=days.map((d,i)=>{
+    const sess=sessByDate(d),isToday=d===t;
+    const cls=[sess.length?'has-session':'',isToday?'today-cell':''].filter(Boolean).join(' ');
+    return `<div class="day-cell ${cls}"><div class="day-name">${dayNames[i]}</div><div class="day-dot"></div><div class="day-sessions">${sess.length?sess.length+'sess':'—'}</div></div>`;
+  }).join('');
+
+  const tw=sessThisWeek(),twc=tw.filter(s=>s.commit).length;
+  document.getElementById('wk-sess').textContent=tw.length;
+  document.getElementById('wk-commits').textContent=twc;
+  const met=tw.length>=3;
+  const mEl=document.getElementById('wk-mvw');
+  mEl.textContent=met?'✓ Met':tw.length+'/3';
+  mEl.style.color=met?'var(--green)':'var(--amber)';
+
+  // Sunday checkpoint
+  const sunKey=days[6];const chk=S.sundayChecks[sunKey]||{};
+  document.getElementById('sun-q1').value=chk.q1||'';
+  document.getElementById('sun-q2').value=chk.q2||'';
+  document.getElementById('sun-q3').value=chk.q3||'';
+
+  // Week sessions list
+  const el=document.getElementById('week-list');
+  const ws=[...tw].reverse();
+  if(!ws.length){el.innerHTML='<div class="empty"><div class="empty-icon">📅</div><p>No sessions this week yet.</p></div>';return;}
+  el.innerHTML=ws.map(s=>sessionCard(s)).join('');
+}
+
+async function saveSunday() {
+  const days=getWeekDays(),key=days[6];
+  const data={weekKey:key,q1:document.getElementById('sun-q1').value.trim(),q2:document.getElementById('sun-q2').value.trim(),q3:document.getElementById('sun-q3').value.trim()};
+  S.sundayChecks[key]=data;
+  await api('saveSunday',{data});
+  toast('Sunday checkpoint saved ☀️');
+}
+
+// ══════════════════════════════════════════════════
+// ROADMAP
+// ══════════════════════════════════════════════════
+function renderRoadmap() {
+  const colMap={blue:'var(--blue-mid)',teal:'var(--teal)',amber:'var(--amber)',purple:'var(--purple)'};
+  document.getElementById('roadmap-phases').innerHTML=PHASES.map(p=>{
+    const done=p.skills.filter(sk=>S.skillStatus[sk]==='done').length;
+    const pct=Math.round(done/p.skills.length*100);
+    const skills=p.skills.map(sk=>{
+      const st=S.skillStatus[sk]||'not-started';
+      const next=st==='not-started'?'in-progress':st==='in-progress'?'done':'not-started';
+      const lbl=st==='not-started'?'○ Not started':st==='in-progress'?'◑ In progress':'✓ Done';
+      const pctBar=st==='not-started'?0:st==='in-progress'?50:100;
+      return `<div class="skill-row">
+        <div class="skill-name-sm">${esc(sk)}</div>
+        <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:${pctBar}%;background:${colMap[p.color]};"></div></div>
+        <div class="skill-pct">${pctBar}%</div>
+        <button class="skill-status ${st==='done'?'s-done':st}" onclick="cycleSkill('${esc(sk)}','${next}')">${lbl}</button>
+      </div>`;
+    }).join('');
+    return `<div class="phase-card phase-${p.id}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <div><span class="phase-tag tag-${p.color}">${p.label} · ${p.weeks}</span><div style="font-size:15px;font-weight:700;margin-top:6px;">${p.title}</div></div>
+        <div style="text-align:right;"><div style="font-size:22px;font-weight:700;font-family:var(--mono);color:${colMap[p.color]}">${pct}%</div><div style="font-size:10px;color:var(--gray);">${done}/${p.skills.length} done</div></div>
+      </div>${skills}</div>`;
+  }).join('');
+}
+
+async function cycleSkill(skill,next) {
+  S.skillStatus[skill]=next;
+  renderRoadmap();updateSidebar();
+  await api('setSkill',{skill,status:next});
+  toast(next==='done'?'🎉 Skill done!':next==='in-progress'?'🚀 In progress!':'Reset');
+}
+
+// ══════════════════════════════════════════════════
+// STUCK
+// ══════════════════════════════════════════════════
+function renderStuck() {
+  const active=S.stuckItems.filter(s=>!s.resolved&&s.resolved!=='TRUE');
+  const el=document.getElementById('stuck-list');
+  if(!active.length){el.innerHTML='<div class="empty"><div class="empty-icon">✅</div><p>No active blockers!</p></div>';return;}
+  el.innerHTML=active.map(s=>`<div class="stuck-item">
+    <div style="flex:1;"><div class="stuck-text">${esc(s.text)}</div><div class="stuck-date">Logged ${fmt(s.date)}</div></div>
+    <button class="resolve-btn" onclick="resolveStuck('${s.id}')">✓ Resolved</button>
+    <button class="del-btn" onclick="delStuck('${s.id}')">×</button>
+  </div>`).join('');
+}
+
+async function addStuck() {
+  const text=document.getElementById('stuck-in').value.trim();
+  if(!text)return;
+  const item={id:Date.now().toString(),text,date:today(),resolved:false};
+  S.stuckItems.push(item);
+  document.getElementById('stuck-in').value='';
+  renderStuck();
+  await api('addStuck',{data:item});
+  toast('Blocker logged. Max 25 min, then move on.');
+}
+
+async function resolveStuck(id) {
+  const item=S.stuckItems.find(s=>s.id===id);
+  if(item){item.resolved=true;renderStuck();await api('resolveStuck',{id});toast('Blocker resolved! 💪');}
+}
+
+async function delStuck(id) {
+  S.stuckItems=S.stuckItems.filter(s=>s.id!==id);
+  renderStuck();
+  await api('delStuck',{id});
+}
+
+// ══════════════════════════════════════════════════
+// SIDEBAR
+// ══════════════════════════════════════════════════
+function updateSidebar() {
+  const pct=overallPct();
+  document.getElementById('sidebar-pct').textContent=pct+'%';
+  document.getElementById('sidebar-bar').style.width=pct+'%';
+  document.getElementById('sidebar-week').textContent=weekNum();
+  document.getElementById('sidebar-date').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+  const colMap={blue:'#4A90C4',teal:'#0D9488',amber:'#B45309',purple:'#6D28D9'};
+  document.getElementById('phase-nav').innerHTML=PHASES.map(p=>{
+    const done=p.skills.filter(sk=>S.skillStatus[sk]==='done').length;
+    return `<div class="nav-item" onclick="navigate('roadmap')" style="gap:8px;">
+      <span style="width:7px;height:7px;border-radius:50%;background:${colMap[p.color]};flex-shrink:0;display:inline-block;"></span>
+      <span style="flex:1;font-size:11.5px;">${p.label} · ${p.title}</span>
+      <span style="font-size:10px;font-family:var(--mono);color:rgba(255,255,255,0.35);">${done}/${p.skills.length}</span>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+// Set start date on first load
+async function init() {
+  // First, init sheets if not done
+  await api('init');
+  await loadAll();
+  // Save start date if not set
+  if(!S.meta.startDate) {
+    await api('setMeta',{key:'startDate',value:today()});
+    S.meta.startDate=today();
+  }
+  updateSidebar();
+}
+
+init();
+</script>
+</body>
+</html>
